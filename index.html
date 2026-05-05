@@ -1,0 +1,1387 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chiller & CT Performance Analyzer PRO</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;500;600;700;800;900&family=Rajdhani:wght@400;500;600;700&display=swap');
+
+:root{
+  --bg:#050d1a;--panel:#091627;--card:#0c1f35;--card2:#0f2540;
+  --blue:#00a8ff;--blue2:#0070cc;--cyan:#00e5ff;--teal:#00b8a0;
+  --green:#00e676;--yellow:#ffea00;--orange:#ff9100;--red:#ff1744;
+  --border:#1a3a5c;--border2:#0d2a45;--text:#c8e0f8;--muted:#4a7090;
+  --white:#e8f4ff;--gold:#ffc200;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;font-family:'Exo 2',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--blue2);border-radius:3px;}
+
+/* HEADER */
+header{
+  background:linear-gradient(90deg,#020c18 0%,#061428 40%,#020c18 100%);
+  border-bottom:1px solid var(--border);
+  padding:0;
+  position:sticky;top:0;z-index:100;
+}
+.header-bar{
+  display:flex;align-items:center;gap:16px;padding:12px 20px;
+  max-width:1400px;margin:0 auto;
+}
+.header-logo{
+  display:flex;align-items:center;gap:10px;
+}
+.logo-icon{
+  width:42px;height:42px;background:linear-gradient(135deg,#003a6e,#0070cc);
+  border:1px solid var(--blue);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.3rem;flex-shrink:0;
+  box-shadow:0 0 15px rgba(0,168,255,0.3);
+}
+.header-title h1{
+  font-family:'Rajdhani',sans-serif;font-size:1.25rem;font-weight:700;
+  color:var(--white);letter-spacing:1px;line-height:1;
+}
+.header-title h1 span{color:var(--cyan);}
+.header-title p{font-size:0.68rem;color:var(--muted);margin-top:1px;letter-spacing:0.5px;}
+.header-status{
+  margin-left:auto;display:flex;align-items:center;gap:12px;
+}
+.status-dot{
+  width:8px;height:8px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 8px var(--green);animation:pulse 2s infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+.status-text{font-family:'Share Tech Mono',monospace;font-size:0.72rem;color:var(--green);}
+.header-time{font-family:'Share Tech Mono',monospace;font-size:0.78rem;color:var(--blue);letter-spacing:1px;}
+
+/* NAV TABS */
+.nav-tabs{
+  display:flex;gap:0;border-bottom:1px solid var(--border);
+  max-width:1400px;margin:0 auto;padding:0 20px;overflow-x:auto;
+}
+.nav-tab{
+  font-family:'Rajdhani',sans-serif;font-size:0.85rem;font-weight:600;
+  letter-spacing:0.5px;padding:8px 18px;border:none;background:none;
+  color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;
+  transition:all 0.2s;white-space:nowrap;
+}
+.nav-tab.active{color:var(--cyan);border-bottom-color:var(--cyan);}
+.nav-tab:hover:not(.active){color:var(--text);}
+
+/* MAIN LAYOUT */
+.main{max-width:1400px;margin:0 auto;padding:16px 20px 60px;}
+
+/* PAGE SECTIONS */
+.page{display:none;}
+.page.active{display:block;}
+
+/* ── FORM SECTIONS ── */
+.section-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+.section-grid.full{grid-template-columns:1fr;}
+.section-grid.three{grid-template-columns:1fr 1fr 1fr;}
+
+.panel{
+  background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;
+  position:relative;
+}
+.panel::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--blue),transparent);
+}
+.panel-head{
+  background:linear-gradient(90deg,#071e38,#0a2540);
+  padding:9px 14px;display:flex;align-items:center;gap:8px;
+  border-bottom:1px solid var(--border2);
+}
+.panel-head .ph-icon{font-size:0.9rem;}
+.panel-head .ph-title{
+  font-family:'Rajdhani',sans-serif;font-size:0.88rem;font-weight:700;
+  color:var(--white);letter-spacing:0.5px;
+}
+.panel-head .ph-badge{
+  margin-left:auto;font-family:'Share Tech Mono',monospace;
+  font-size:0.65rem;color:var(--cyan);
+  background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.2);
+  padding:2px 7px;border-radius:10px;
+}
+.panel-body{padding:12px 14px;}
+
+/* FORM CONTROLS */
+.field-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.field-row:last-child{margin-bottom:0;}
+.field-row label{
+  font-size:0.78rem;font-weight:500;color:var(--muted);
+  min-width:160px;flex-shrink:0;line-height:1.3;
+}
+.field-row input,.field-row select,.field-row textarea{
+  flex:1;background:#061828;border:1px solid var(--border);border-radius:6px;
+  padding:7px 10px;font-size:0.83rem;font-family:'Exo 2',sans-serif;
+  color:var(--white);outline:none;transition:border-color 0.2s,box-shadow 0.2s;
+}
+.field-row input:focus,.field-row select:focus,.field-row textarea:focus{
+  border-color:var(--blue);box-shadow:0 0 0 2px rgba(0,168,255,0.15);
+}
+.field-row select option{background:#071828;}
+.field-unit{font-family:'Share Tech Mono',monospace;font-size:0.72rem;color:var(--cyan);min-width:40px;}
+
+/* TABLE FORM */
+table.form-table{width:100%;border-collapse:collapse;}
+table.form-table thead tr{background:#071e38;}
+table.form-table thead th{
+  padding:7px 10px;text-align:left;font-size:0.75rem;font-weight:600;
+  color:var(--muted);letter-spacing:0.5px;border-bottom:1px solid var(--border2);
+}
+table.form-table tbody tr{border-bottom:1px solid var(--border2);}
+table.form-table tbody tr:last-child{border-bottom:none;}
+table.form-table tbody td{padding:5px 10px;font-size:0.8rem;color:var(--text);vertical-align:middle;}
+table.form-table tbody td:first-child{color:var(--muted);font-size:0.77rem;}
+table.form-table input,table.form-table select{
+  width:100%;background:#061828;border:1px solid var(--border2);border-radius:5px;
+  padding:5px 8px;font-size:0.8rem;color:var(--white);font-family:'Exo 2',sans-serif;outline:none;
+}
+table.form-table input:focus,table.form-table select:focus{border-color:var(--blue);}
+
+/* BUTTONS */
+.btn-row{display:flex;gap:10px;justify-content:center;margin:16px 0 8px;flex-wrap:wrap;}
+.btn{
+  font-family:'Rajdhani',sans-serif;font-size:0.95rem;font-weight:700;
+  letter-spacing:0.8px;padding:10px 24px;border:none;border-radius:7px;
+  cursor:pointer;transition:all 0.18s;display:flex;align-items:center;gap:7px;
+  text-transform:uppercase;
+}
+.btn-analyze{
+  background:linear-gradient(135deg,#003a6e,#0070cc);color:var(--white);
+  border:1px solid var(--blue);box-shadow:0 0 15px rgba(0,112,204,0.4);
+}
+.btn-analyze:hover{box-shadow:0 0 25px rgba(0,168,255,0.5);transform:translateY(-1px);}
+.btn-pdf{
+  background:linear-gradient(135deg,#7a3600,#c45a00);color:var(--white);
+  border:1px solid var(--orange);box-shadow:0 0 12px rgba(196,90,0,0.3);
+}
+.btn-pdf:hover{box-shadow:0 0 20px rgba(255,145,0,0.4);transform:translateY(-1px);}
+.btn-save{
+  background:linear-gradient(135deg,#003a20,#00792a);color:var(--white);
+  border:1px solid var(--green);box-shadow:0 0 12px rgba(0,230,118,0.25);
+}
+.btn-save:hover{box-shadow:0 0 20px rgba(0,230,118,0.4);transform:translateY(-1px);}
+.btn-reset{background:#0a1e30;color:var(--muted);border:1px solid var(--border);}
+.btn-reset:hover{background:#0d2540;color:var(--text);}
+
+/* ── OUTPUT SECTION ── */
+#result-section{display:none;}
+
+/* BIG STATUS CARD */
+.status-banner{
+  border-radius:10px;padding:20px 24px;margin-bottom:16px;
+  display:flex;align-items:center;gap:20px;
+  position:relative;overflow:hidden;
+  border:1px solid;
+}
+.status-banner::after{
+  content:'';position:absolute;right:-40px;top:-40px;
+  width:150px;height:150px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,0.05),transparent);
+}
+.status-banner.ok{background:linear-gradient(135deg,#001a0d,#003318);border-color:#005525;}
+.status-banner.warn{background:linear-gradient(135deg,#1a1000,#332200);border-color:#664400;}
+.status-banner.danger{background:linear-gradient(135deg,#1a0006,#330010);border-color:#660020;}
+.sb-icon{font-size:2.8rem;flex-shrink:0;}
+.sb-info .sb-status{font-family:'Rajdhani',sans-serif;font-size:1.5rem;font-weight:800;letter-spacing:1px;}
+.sb-info .sb-status.ok{color:var(--green);}
+.sb-info .sb-status.warn{color:var(--yellow);}
+.sb-info .sb-status.danger{color:var(--red);}
+.sb-info .sb-desc{font-size:0.82rem;color:var(--muted);margin-top:4px;max-width:600px;line-height:1.5;}
+.sb-score{margin-left:auto;text-align:center;flex-shrink:0;}
+.sb-score .score-val{
+  font-family:'Share Tech Mono',monospace;font-size:2.5rem;font-weight:700;line-height:1;
+}
+.sb-score .score-val.ok{color:var(--green);}
+.sb-score .score-val.warn{color:var(--yellow);}
+.sb-score .score-val.danger{color:var(--red);}
+.sb-score .score-lbl{font-size:0.65rem;color:var(--muted);margin-top:3px;letter-spacing:1px;}
+
+/* PARAM CARDS GRID */
+.params-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:14px;}
+.param-card{
+  background:var(--card);border:1px solid var(--border2);border-radius:8px;
+  padding:12px 14px;position:relative;overflow:hidden;
+}
+.param-card::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+  border-radius:3px 0 0 3px;
+}
+.param-card.ok::before{background:var(--green);}
+.param-card.warn::before{background:var(--yellow);}
+.param-card.danger::before{background:var(--red);}
+.param-card.info::before{background:var(--blue);}
+.pc-label{font-size:0.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;}
+.pc-value{font-family:'Share Tech Mono',monospace;font-size:1.35rem;font-weight:700;margin:4px 0 2px;line-height:1;}
+.pc-value.ok{color:var(--green);}
+.pc-value.warn{color:var(--yellow);}
+.pc-value.danger{color:var(--red);}
+.pc-value.info{color:var(--cyan);}
+.pc-std{font-size:0.68rem;color:var(--muted);}
+.pc-badge{
+  position:absolute;top:10px;right:10px;
+  font-size:0.6rem;font-weight:700;letter-spacing:0.5px;
+  padding:2px 6px;border-radius:8px;
+}
+.pc-badge.ok{background:rgba(0,230,118,0.15);color:var(--green);}
+.pc-badge.warn{background:rgba(255,234,0,0.15);color:var(--yellow);}
+.pc-badge.danger{background:rgba(255,23,68,0.15);color:var(--red);}
+
+/* ACTIONS TABLE */
+.action-table{width:100%;border-collapse:collapse;font-size:0.8rem;}
+.action-table thead th{
+  background:#071e38;padding:7px 12px;text-align:left;
+  color:var(--muted);font-size:0.73rem;font-weight:600;letter-spacing:0.5px;
+  border-bottom:1px solid var(--border2);
+}
+.action-table tbody tr{border-bottom:1px solid var(--border2);}
+.action-table tbody td{padding:8px 12px;vertical-align:top;}
+.action-table .priority{
+  display:inline-block;padding:2px 8px;border-radius:10px;
+  font-size:0.67rem;font-weight:700;letter-spacing:0.5px;
+}
+.priority.high{background:rgba(255,23,68,0.15);color:var(--red);}
+.priority.medium{background:rgba(255,145,0,0.15);color:var(--orange);}
+.priority.low{background:rgba(0,230,118,0.15);color:var(--green);}
+
+/* GAUGE BAR */
+.gauge-wrap{margin:6px 0;}
+.gauge-label{display:flex;justify-content:space-between;font-size:0.7rem;margin-bottom:3px;}
+.gauge-label span:first-child{color:var(--muted);}
+.gauge-label span:last-child{font-family:'Share Tech Mono',monospace;}
+.gauge-track{height:6px;background:#0a1e30;border-radius:3px;overflow:hidden;}
+.gauge-fill{height:100%;border-radius:3px;transition:width 0.8s ease;}
+.gauge-fill.ok{background:linear-gradient(90deg,var(--teal),var(--green));}
+.gauge-fill.warn{background:linear-gradient(90deg,var(--yellow),var(--orange));}
+.gauge-fill.danger{background:linear-gradient(90deg,var(--orange),var(--red));}
+
+/* HISTORY PAGE */
+.history-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+.history-search{
+  flex:1;min-width:200px;background:#061828;border:1px solid var(--border);border-radius:7px;
+  padding:8px 14px;font-size:0.83rem;color:var(--white);font-family:'Exo 2',sans-serif;outline:none;
+}
+.history-search:focus{border-color:var(--blue);}
+.history-filter{
+  background:#061828;border:1px solid var(--border);border-radius:7px;
+  padding:8px 14px;font-size:0.83rem;color:var(--white);font-family:'Exo 2',sans-serif;outline:none;
+}
+.history-table{width:100%;border-collapse:collapse;font-size:0.78rem;}
+.history-table thead th{
+  background:#071e38;padding:8px 12px;text-align:left;
+  color:var(--muted);font-size:0.72rem;font-weight:600;letter-spacing:0.5px;
+  border-bottom:1px solid var(--border);
+  position:sticky;top:0;
+}
+.history-table tbody tr{border-bottom:1px solid var(--border2);cursor:pointer;transition:background 0.15s;}
+.history-table tbody tr:hover{background:#0a2035;}
+.history-table tbody td{padding:8px 12px;}
+.ht-status{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;}
+.ht-status.ok{background:var(--green);box-shadow:0 0 5px var(--green);}
+.ht-status.warn{background:var(--yellow);box-shadow:0 0 5px var(--yellow);}
+.ht-status.danger{background:var(--red);box-shadow:0 0 5px var(--red);}
+.empty-state{text-align:center;padding:50px 20px;color:var(--muted);}
+.empty-state .es-icon{font-size:3rem;margin-bottom:10px;opacity:0.4;}
+.empty-state p{font-size:0.85rem;}
+.btn-sm{
+  font-family:'Rajdhani',sans-serif;font-size:0.75rem;font-weight:600;
+  padding:4px 10px;border:none;border-radius:5px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:4px;letter-spacing:0.3px;
+}
+.btn-sm.del{background:rgba(255,23,68,0.15);color:var(--red);border:1px solid rgba(255,23,68,0.3);}
+.btn-sm.view{background:rgba(0,168,255,0.12);color:var(--blue);border:1px solid rgba(0,168,255,0.25);}
+.btn-sm.export{background:rgba(255,145,0,0.12);color:var(--orange);border:1px solid rgba(255,145,0,0.25);}
+
+/* TREND CHART */
+.trend-area{position:relative;height:140px;background:#040e1c;border-radius:6px;overflow:hidden;border:1px solid var(--border2);}
+.trend-area canvas{position:absolute;top:0;left:0;}
+
+/* ABOUT PANEL */
+.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.about-card{background:var(--card2);border:1px solid var(--border2);border-radius:8px;padding:14px;}
+.about-card h3{font-family:'Rajdhani',sans-serif;font-size:0.9rem;font-weight:700;color:var(--cyan);margin-bottom:8px;letter-spacing:0.5px;}
+.about-card ul{list-style:none;font-size:0.78rem;color:var(--muted);line-height:1.9;}
+.about-card ul li::before{content:'▸ ';color:var(--blue);}
+
+/* SEPARATOR */
+.sep{height:1px;background:var(--border2);margin:14px 0;}
+.sec-title{
+  font-family:'Rajdhani',sans-serif;font-size:0.85rem;font-weight:700;
+  color:var(--blue);letter-spacing:0.5px;margin-bottom:10px;
+  display:flex;align-items:center;gap:8px;
+}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border2);}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:20px;right:20px;
+  background:#0a2035;border:1px solid var(--green);border-radius:8px;
+  padding:12px 18px;font-size:0.82rem;color:var(--green);
+  box-shadow:0 4px 20px rgba(0,0,0,0.5);
+  transform:translateX(120%);transition:transform 0.3s ease;z-index:999;
+  display:flex;align-items:center;gap:8px;
+}
+.toast.show{transform:translateX(0);}
+
+@media(max-width:768px){
+  .section-grid,.section-grid.three{grid-template-columns:1fr;}
+  .params-grid{grid-template-columns:1fr 1fr;}
+  .about-grid{grid-template-columns:1fr;}
+  .field-row label{min-width:130px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-bar">
+    <div class="header-logo">
+      <div class="logo-icon">❄️</div>
+      <div class="header-title">
+        <h1>CHILLER & CT <span>PERFORMANCE ANALYZER</span></h1>
+        <p>Preventive Maintenance Intelligence System — HVAC PRO v3.0</p>
+      </div>
+    </div>
+    <div class="header-status">
+      <div class="status-dot"></div>
+      <div class="status-text">SYSTEM ONLINE</div>
+      <div class="header-time" id="clockDisplay">--:--:--</div>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchPage('input')">⚙️ Input Data</button>
+    <button class="nav-tab" onclick="switchPage('result')" id="tabResult">📊 Analisis</button>
+    <button class="nav-tab" onclick="switchPage('history')">📁 History</button>
+    <button class="nav-tab" onclick="switchPage('about')">ℹ️ Panduan</button>
+  </div>
+</header>
+
+<div class="main">
+
+<!-- ============ PAGE: INPUT ============ -->
+<div class="page active" id="page-input">
+
+  <!-- Row 1: Info Proyek & Chiller Info -->
+  <div class="section-grid">
+    <div class="panel">
+      <div class="panel-head"><span class="ph-icon">🏢</span><span class="ph-title">INFO PROYEK & LOKASI</span></div>
+      <div class="panel-body">
+        <div class="field-row"><label>Nama Gedung / Proyek</label><input type="text" id="gedung" placeholder="Cth: Gedung Menara Jakarta"></div>
+        <div class="field-row"><label>Teknisi</label><input type="text" id="teknisi" placeholder="Nama teknisi"></div>
+        <div class="field-row"><label>Tanggal Pemeriksaan</label><input type="datetime-local" id="tglPemeriksaan"></div>
+        <div class="field-row"><label>Lokasi / Area</label><input type="text" id="lokasi" placeholder="Lantai / Ruang mesin"></div>
+        <div class="field-row"><label>No. Laporan</label><input type="text" id="noLaporan" value="RPT-001" placeholder="No. laporan"></div>
+        <div class="field-row"><label>Catatan Umum</label><input type="text" id="catatanUmum" placeholder="Kondisi lingkungan, dll"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><span class="ph-icon">🔵</span><span class="ph-title">IDENTIFIKASI CHILLER</span><span class="ph-badge">CHILLER UNIT</span></div>
+      <div class="panel-body">
+        <div class="field-row"><label>Merk Chiller</label>
+          <select id="merkChiller" onchange="updateChillerDefaults()">
+            <option value="york">York (Johnson Controls)</option>
+            <option value="carrier">Carrier</option>
+            <option value="trane">Trane</option>
+            <option value="mcquay">McQuay / Daikin Applied</option>
+            <option value="hitachi">Hitachi</option>
+            <option value="mitsubishi">Mitsubishi Heavy</option>
+            <option value="lennox">Lennox</option>
+            <option value="smardt">Smardt (Turbocor)</option>
+          </select>
+        </div>
+        <div class="field-row"><label>Model / Seri</label><input type="text" id="modelChiller" placeholder="Cth: YVAA, CGAM, RTAA"></div>
+        <div class="field-row"><label>Jenis Chiller</label>
+          <select id="jenisChiller" onchange="updateChillerDefaults()">
+            <option value="water_cooled_centrifugal">Water Cooled Centrifugal</option>
+            <option value="water_cooled_screw">Water Cooled Screw</option>
+            <option value="water_cooled_scroll">Water Cooled Scroll</option>
+            <option value="air_cooled_scroll">Air Cooled Scroll</option>
+            <option value="air_cooled_screw">Air Cooled Screw</option>
+            <option value="air_cooled_inverter">Air Cooled Inverter</option>
+          </select>
+        </div>
+        <div class="field-row"><label>Kapasitas (TR)</label><input type="number" id="kapasitasTR" placeholder="Cth: 200" min="10" max="3000" onchange="updateChillerDefaults()"></div>
+        <div class="field-row"><label>Refrigerant</label>
+          <select id="refrigerant">
+            <option value="R134a">R-134a</option>
+            <option value="R410A">R-410A</option>
+            <option value="R22">R-22 (Legacy)</option>
+            <option value="R407C">R-407C</option>
+            <option value="R1234ze">R-1234ze (HFO)</option>
+            <option value="R513A">R-513A</option>
+          </select>
+        </div>
+        <div class="field-row"><label>Running Hours</label><input type="number" id="runHours" placeholder="Total jam operasi" min="0"><span class="field-unit">jam</span></div>
+        <div class="field-row"><label>Tahun Instalasi</label><input type="number" id="tahunInstalasi" placeholder="2018" min="1990" max="2025"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: Chiller Water Parameters -->
+  <div class="section-grid">
+    <div class="panel">
+      <div class="panel-head"><span class="ph-icon">🌊</span><span class="ph-title">CHILLED WATER PARAMETERS</span><span class="ph-badge">EVAPORATOR SIDE</span></div>
+      <div class="panel-body">
+        <table class="form-table">
+          <thead><tr><th>Parameter</th><th>Actual</th><th>Satuan</th></tr></thead>
+          <tbody>
+            <tr><td>Chilled Water Entering Temp (CHWET)</td><td><input type="number" id="chwet" placeholder="12" step="0.1"></td><td>°C</td></tr>
+            <tr><td>Chilled Water Leaving Temp (CHWLT)</td><td><input type="number" id="chwlt" placeholder="7" step="0.1"></td><td>°C</td></tr>
+            <tr><td>CHW Flow Rate</td><td><input type="number" id="chwFlow" placeholder="180" step="1"></td><td>GPM</td></tr>
+            <tr><td>CHW Entering Pressure</td><td><input type="number" id="chwPresIn" placeholder="2.5" step="0.1"></td><td>Bar</td></tr>
+            <tr><td>CHW Leaving Pressure</td><td><input type="number" id="chwPresOut" placeholder="2.1" step="0.1"></td><td>Bar</td></tr>
+            <tr><td>Evaporator Refrigerant Temp</td><td><input type="number" id="evapRefTemp" placeholder="4" step="0.1"></td><td>°C</td></tr>
+            <tr><td>Evaporator Refrigerant Pressure</td><td><input type="number" id="evapRefPres" placeholder="3.2" step="0.1"></td><td>Bar</td></tr>
+            <tr><td>Approach Temp Evaporator</td><td><input type="number" id="approachEvap" placeholder="2.5" step="0.1"></td><td>°C</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><span class="ph-icon">🔴</span><span class="ph-title">CONDENSER WATER PARAMETERS</span><span class="ph-badge">CONDENSER SIDE</span></div>
+      <div class="panel-body">
+        <table class="form-table">
+          <thead><tr><th>Parameter</th><th>Actual</th><th>Satuan</th></tr></thead>
+          <tbody>
+            <tr><td>Condenser Water Entering Temp (CWET)</td><td><input type="number" id="cwet" placeholder="29" step="0.1"></td><td>°C</td></tr>
+            <tr><td>Condenser Water Leaving Temp (CWLT)</td><td><input type="number" id="cwlt" placeholder="35" step="0.1"></td><td>°C</td></tr>
+            <tr><td>CW Flow Rate</td><td><input type="number" id="cwFlow" placeholder="220" step="1"></td><td>GPM</td></tr>
+            <tr><td>CW Entering Pressure</td><td><input type="number" id="cwPresIn" placeholder="2.8" step="0.1"></td><td>Bar</td></tr>
+            <tr><td>CW Leaving Pressure</td><td><input type="number" id="cwPresOut" placeholder="2.3" step="0.1"></td><td>Bar</td></tr>
+            <tr><td>Condenser Refrigerant Temp</td><td><input type="number" id="condRefTemp" placeholder="38" step="0.1"></td><td>°C</td></tr>
+            <tr><td>Condenser Refrigerant Pressure</td><td><input type="number" id="condRefPres" placeholder="12.5" step="0.1"></td><td>Bar</td></tr>
+            <tr><td>Approach Temp Condenser</td><td><input type="number" id="approachCond" placeholder="3" step="0.1"></td><td>°C</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 3: Electrical & Compressor -->
+  <div class="section-grid">
+    <div class="panel">
+      <div class="panel-head"><span class="ph-icon">⚡</span><span class="ph-title">ELECTRICAL & COMPRESSOR DATA</span></div>
+      <div class="panel-body">
+        <table class="form-table">
+          <thead><tr><th>Parameter</th><th>Actual</th><th>Satuan</th></tr></thead>
+          <tbody>
+            <tr><td>Voltage (Line to Line)</td><td><input type="number" id="voltage" placeholder="380" step="1"></td><td>Volt</td></tr>
+            <tr><td>Ampere / Running Load Amps (RLA)</td><td><input type="number" id="rla" placeholder="120" step="0.1"></td><td>A</td></tr>
+            <tr><td>Full Load Amps (FLA) — Nameplate</td><td><input type="number" id="fla" placeholder="145" step="0.1"></td><td>A</td></tr>
+            <tr><td>Power Factor</td><td><input type="number" id="powerFactor" placeholder="0.85" step="0.01" min="0" max="1"></td><td></td></tr>
+            <tr><td>kW Input (Actual)</td><td><input type="number" id="kwInput" placeholder="95" step="0.1"></td><td>kW</td></tr>
+            <tr><td>Compressor Discharge Temp</td><td><input type="number" id="discTemp" placeholder="65" step="0.1"></td><td>°C</td></tr>
+            <tr><td>Compressor Suction Temp</td><td><input type="number" id="suctTemp" placeholder="5" step="0.1"></td><td>°C</td></tr>
+            <tr><td>Oil Pressure</td><td><input type="number" id="oilPres" placeholder="4.5" step="0.1"></td><td>Bar</td></tr>
+            <tr><td>Oil Temperature</td><td><input type="number" id="oilTemp" placeholder="52" step="0.1"></td><td>°C</td></tr>
+            <tr><td>Refrigerant Charge (kg)</td><td><input type="number" id="refCharge" placeholder="85" step="0.5"></td><td>kg</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><span class="ph-icon">💧</span><span class="ph-title">COOLING TOWER PARAMETERS</span><span class="ph-badge">CT UNIT</span></div>
+      <div class="panel-body">
+        <div class="field-row"><label>Merk Cooling Tower</label>
+          <select id="merkCT">
+            <option value="bac">BAC (Baltimore Aircoil)</option>
+            <option value="evapco">Evapco</option>
+            <option value="marley">Marley (SPX)</option>
+            <option value="cooling_technology">Cooling Technology</option>
+            <option value="local">Lokal / Custom</option>
+          </select>
+        </div>
+        <div class="field-row"><label>Jenis Cooling Tower</label>
+          <select id="jenisCT">
+            <option value="counterflow_induced">Counterflow Induced Draft</option>
+            <option value="crossflow_induced">Crossflow Induced Draft</option>
+            <option value="counterflow_forced">Counterflow Forced Draft</option>
+            <option value="closed_circuit">Closed Circuit Cooling Tower</option>
+            <option value="hybrid">Hybrid Dry/Wet</option>
+          </select>
+        </div>
+        <div class="field-row"><label>Kapasitas CT (TR)</label><input type="number" id="kapasitasCT" placeholder="250" step="1"></div>
+        <div class="field-row"><label>Jumlah Cell / Fan</label><input type="number" id="jmlCell" placeholder="2" min="1" max="20"></div>
+        <table class="form-table" style="margin-top:8px;">
+          <thead><tr><th>Parameter CT</th><th>Aktual</th><th>Satuan</th></tr></thead>
+          <tbody>
+            <tr><td>Hot Water Inlet Temp</td><td><input type="number" id="ctHotIn" placeholder="35" step="0.1"></td><td>°C</td></tr>
+            <tr><td>Cold Water Outlet Temp</td><td><input type="number" id="ctColdOut" placeholder="29" step="0.1"></td><td>°C</td></tr>
+            <tr><td>Wet Bulb Temp Ambient</td><td><input type="number" id="wetBulb" placeholder="27" step="0.1"></td><td>°C</td></tr>
+            <tr><td>Dry Bulb Temp Ambient</td><td><input type="number" id="dryBulb" placeholder="33" step="0.1"></td><td>°C</td></tr>
+            <tr><td>Fan Ampere</td><td><input type="number" id="ctFanAmp" placeholder="18" step="0.1"></td><td>A</td></tr>
+            <tr><td>Fan FLA (Nameplate)</td><td><input type="number" id="ctFanFLA" placeholder="22" step="0.1"></td><td>A</td></tr>
+            <tr><td>Make-up Water Flow</td><td><input type="number" id="ctMakeup" placeholder="5" step="0.1"></td><td>m³/jam</td></tr>
+            <tr><td>TDS / Conductivity</td><td><input type="number" id="ctTDS" placeholder="1200" step="10"></td><td>µS/cm</td></tr>
+            <tr><td>pH Air CT</td><td><input type="number" id="ctPH" placeholder="7.5" step="0.1" min="0" max="14"></td><td></td></tr>
+            <tr><td>Cycles of Concentration</td><td><input type="number" id="ctCOC" placeholder="4" step="0.1"></td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-analyze" onclick="runAnalysis()">🔍 ANALISIS PERFORMA</button>
+    <button class="btn btn-reset" onclick="resetForm()">↺ RESET FORM</button>
+  </div>
+</div>
+<!-- END INPUT PAGE -->
+
+<!-- ============ PAGE: RESULT ============ -->
+<div class="page" id="page-result">
+  <div id="result-section">
+
+    <!-- STATUS BANNER -->
+    <div id="chillerStatusBanner" class="status-banner ok">
+      <div class="sb-icon" id="chillerStatusIcon">✅</div>
+      <div class="sb-info">
+        <div class="sb-status ok" id="chillerStatusText">PERFORMA BAIK</div>
+        <div class="sb-desc" id="chillerStatusDesc">—</div>
+      </div>
+      <div class="sb-score">
+        <div class="score-val ok" id="chillerScoreVal">—</div>
+        <div class="score-lbl">HEALTH SCORE</div>
+      </div>
+    </div>
+
+    <!-- CHILLER PARAMS -->
+    <div class="sec-title">❄️ Parameter Chiller — Evaporator & Refrigerant</div>
+    <div class="params-grid" id="chillerParams"></div>
+
+    <div class="sep"></div>
+    <div class="sec-title">⚡ Parameter Elektrikal & Kompresor</div>
+    <div class="params-grid" id="electricParams"></div>
+
+    <div class="sep"></div>
+
+    <!-- CT BANNER -->
+    <div id="ctStatusBanner" class="status-banner ok" style="margin-bottom:14px;">
+      <div class="sb-icon" id="ctStatusIcon">🌀</div>
+      <div class="sb-info">
+        <div class="sb-status ok" id="ctStatusText">COOLING TOWER — NORMAL</div>
+        <div class="sb-desc" id="ctStatusDesc">—</div>
+      </div>
+      <div class="sb-score">
+        <div class="score-val ok" id="ctScoreVal">—</div>
+        <div class="score-lbl">CT HEALTH</div>
+      </div>
+    </div>
+
+    <div class="sec-title">🌊 Parameter Cooling Tower</div>
+    <div class="params-grid" id="ctParams"></div>
+
+    <div class="sep"></div>
+
+    <!-- GAUGE BARS -->
+    <div class="section-grid">
+      <div class="panel">
+        <div class="panel-head"><span class="ph-icon">📈</span><span class="ph-title">INDIKATOR KINERJA CHILLER</span></div>
+        <div class="panel-body" id="chillerGauges"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="ph-icon">📈</span><span class="ph-title">INDIKATOR KINERJA COOLING TOWER</span></div>
+        <div class="panel-body" id="ctGauges"></div>
+      </div>
+    </div>
+
+    <div class="sep"></div>
+
+    <!-- ACTIONS -->
+    <div class="sec-title">🔧 Rekomendasi Tindakan Preventif & Korektif</div>
+    <div class="panel" style="margin-bottom:14px;">
+      <div class="panel-body">
+        <table class="action-table" id="actionTable">
+          <thead>
+            <tr>
+              <th>No</th><th>Komponen</th><th>Temuan / Kondisi</th><th>Tindakan</th><th>Prioritas</th><th>Waktu</th>
+            </tr>
+          </thead>
+          <tbody id="actionBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-save" onclick="saveHistory()">💾 SIMPAN KE HISTORY</button>
+      <button class="btn btn-pdf" onclick="exportPDF()">📄 EXPORT PDF LAPORAN</button>
+      <button class="btn btn-reset" onclick="switchPage('input')">← KEMBALI INPUT</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PAGE: HISTORY ============ -->
+<div class="page" id="page-history">
+  <div class="panel" style="margin-bottom:14px;">
+    <div class="panel-head"><span class="ph-icon">📁</span><span class="ph-title">RIWAYAT PEMERIKSAAN CHILLER & CT</span><span class="ph-badge" id="historyCount">0 Rekaman</span></div>
+    <div class="panel-body">
+      <div class="history-toolbar">
+        <input type="text" class="history-search" id="histSearch" placeholder="🔍 Cari gedung, teknisi, merk..." oninput="renderHistory()">
+        <select class="history-filter" id="histFilter" onchange="renderHistory()">
+          <option value="all">Semua Status</option>
+          <option value="ok">✅ Normal</option>
+          <option value="warn">⚠️ Perhatian</option>
+          <option value="danger">🚨 Kritis</option>
+        </select>
+        <button class="btn btn-reset" onclick="clearHistory()" style="padding:8px 14px;font-size:0.8rem;">🗑️ Hapus Semua</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Status</th><th>Tanggal</th><th>Gedung</th><th>Teknisi</th>
+              <th>Merk Chiller</th><th>Jenis</th><th>Kapasitas</th>
+              <th>Chiller Score</th><th>CT Score</th><th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td colspan="10"><div class="empty-state"><div class="es-icon">📋</div><p>Belum ada data history. Lakukan analisis lalu simpan.</p></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TREND SECTION -->
+  <div class="panel">
+    <div class="panel-head"><span class="ph-icon">📉</span><span class="ph-title">TREND HEALTH SCORE</span></div>
+    <div class="panel-body">
+      <div class="trend-area"><canvas id="trendCanvas"></canvas></div>
+      <div style="font-size:0.7rem;color:var(--muted);margin-top:6px;text-align:center;">Grafik tren health score chiller dan cooling tower dari rekaman terakhir</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PAGE: ABOUT ============ -->
+<div class="page" id="page-about">
+  <div class="panel" style="margin-bottom:14px;">
+    <div class="panel-head"><span class="ph-icon">ℹ️</span><span class="ph-title">PANDUAN PENGGUNAAN & STANDAR PARAMETER</span></div>
+    <div class="panel-body">
+      <div class="about-grid">
+        <div class="about-card">
+          <h3>📐 Standar Temperature Chilled Water</h3>
+          <ul>
+            <li>CHW Leaving Temp (CHWLT): 6–7°C (standar)</li>
+            <li>CHW Entering Temp (CHWET): 11–12°C</li>
+            <li>Delta T Chilled Water: 5–6°C (ideal)</li>
+            <li>Delta T < 3°C: Indikasi fouling evaporator</li>
+            <li>Approach Evap: ≤ 1.5°C (bersih), > 2.5°C (fouling)</li>
+          </ul>
+        </div>
+        <div class="about-card">
+          <h3>🌡️ Standar Temperature Condenser Water</h3>
+          <ul>
+            <li>CW Entering Temp (CWET): 29–30°C</li>
+            <li>CW Leaving Temp (CWLT): 35–36°C</li>
+            <li>Delta T Condenser Water: 5–6°C</li>
+            <li>Approach Cond: ≤ 2°C (bersih), > 3°C (fouling)</li>
+            <li>CWET > 32°C: Risiko HPC trip</li>
+          </ul>
+        </div>
+        <div class="about-card">
+          <h3>⚡ Standar Elektrikal</h3>
+          <ul>
+            <li>RLA/FLA Ratio: 80–100% (normal)</li>
+            <li>RLA/FLA > 105%: BAHAYA — harus matikan</li>
+            <li>Power Factor: 0.85–0.95 (ideal)</li>
+            <li>Voltage imbalance: < 2%</li>
+            <li>Oil Pressure: 1.5–2.0 Bar di atas suction</li>
+          </ul>
+        </div>
+        <div class="about-card">
+          <h3>💧 Standar Cooling Tower</h3>
+          <ul>
+            <li>Range CT: 5–6°C (CWLT - CWET)</li>
+            <li>Approach CT: ≤ 2°C dari Wet Bulb</li>
+            <li>TDS air: 800–1500 µS/cm</li>
+            <li>pH air: 7.0–8.0</li>
+            <li>Cycles of Concentration: 3–5</li>
+          </ul>
+        </div>
+        <div class="about-card">
+          <h3>🏆 Standar per Merk Chiller</h3>
+          <ul>
+            <li>York: CHWLT 6.7°C, COP 5.8–6.5 (WC)</li>
+            <li>Carrier: CHWLT 7°C, COP 5.5–6.2 (WC)</li>
+            <li>Trane: CHWLT 6.7°C, COP 5.7–6.4 (WC)</li>
+            <li>AC split (Air Cooled): COP 3.0–4.0</li>
+            <li>Running Hours service: 8.000–10.000 jam</li>
+          </ul>
+        </div>
+        <div class="about-card">
+          <h3>🔧 Preventive Maintenance Schedule</h3>
+          <ul>
+            <li>Harian: Log parameter, visual check</li>
+            <li>Bulanan: Bersihkan strainer, cek kimia air</li>
+            <li>3 Bulanan: Vibration analysis, oil sample</li>
+            <li>Tahunan: Tube cleaning, eddy current test</li>
+            <li>5 Tahunan: Major overhaul, rebuildcompressor</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<div class="toast" id="toast"><span id="toastMsg">✅ Tersimpan</span></div>
+
+<script>
+// ===== CLOCK =====
+function updateClock(){
+  const now=new Date();
+  document.getElementById('clockDisplay').textContent=now.toLocaleTimeString('id-ID',{hour12:false});
+}
+setInterval(updateClock,1000);updateClock();
+
+// Set default date
+document.getElementById('tglPemeriksaan').value=new Date().toISOString().slice(0,16);
+
+// ===== PAGE SWITCHING =====
+function switchPage(p){
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el=>el.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  const tabs={input:0,result:1,history:2,about:3};
+  document.querySelectorAll('.nav-tab')[tabs[p]].classList.add('active');
+  if(p==='history'){renderHistory();drawTrend();}
+}
+
+// ===== HELPERS =====
+function v(id){return parseFloat(document.getElementById(id).value)||0;}
+function s(id){return document.getElementById(id).value||'';}
+function showToast(msg){
+  const t=document.getElementById('toast');
+  document.getElementById('toastMsg').textContent=msg;
+  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+// ===== CHILLER DEFAULTS BY BRAND =====
+const STANDARDS={
+  york:{chwlt:6.7,chwet:12,cwet:29.4,cwlt:35,dtChw:5.3,dtCw:5.6,approachEvap:1.0,approachCond:2.0},
+  carrier:{chwlt:7.0,chwet:12,cwet:29.4,cwlt:35,dtChw:5.0,dtCw:5.6,approachEvap:1.2,approachCond:2.0},
+  trane:{chwlt:6.7,chwet:12,cwet:29,cwlt:35,dtChw:5.3,dtCw:6.0,approachEvap:1.0,approachCond:2.0},
+  mcquay:{chwlt:7.0,chwet:12,cwet:30,cwlt:35,dtChw:5.0,dtCw:5.0,approachEvap:1.5,approachCond:2.5},
+  hitachi:{chwlt:7.0,chwet:12,cwet:30,cwlt:35,dtChw:5.0,dtCw:5.0,approachEvap:1.5,approachCond:2.5},
+  mitsubishi:{chwlt:7.0,chwet:12,cwet:30,cwlt:35,dtChw:5.0,dtCw:5.0,approachEvap:1.5,approachCond:2.5},
+  lennox:{chwlt:7.0,chwet:12,cwet:30,cwlt:35.5,dtChw:5.0,dtCw:5.5,approachEvap:1.5,approachCond:2.5},
+  smardt:{chwlt:6.5,chwet:12,cwet:29,cwlt:34.5,dtChw:5.5,dtCw:5.5,approachEvap:0.8,approachCond:1.8},
+};
+
+function updateChillerDefaults(){
+  const merk=s('merkChiller');const jenis=s('jenisChiller');const tr=v('kapasitasTR');
+  const std=STANDARDS[merk]||STANDARDS.york;
+  if(!document.getElementById('chwlt').value){
+    document.getElementById('chwlt').placeholder=std.chwlt;
+    document.getElementById('chwet').placeholder=std.chwet;
+    document.getElementById('cwet').placeholder=std.cwet;
+    document.getElementById('cwlt').placeholder=std.cwlt;
+  }
+}
+
+// ===== STATUS HELPERS =====
+function getStatus(val,ok_lo,ok_hi,warn_lo,warn_hi){
+  if(val===0||isNaN(val))return 'info';
+  if(val>=ok_lo&&val<=ok_hi)return 'ok';
+  if(val>=warn_lo&&val<=warn_hi)return 'warn';
+  return 'danger';
+}
+function statusLabel(st){return{ok:'NORMAL',warn:'PERHATIAN',danger:'KRITIS',info:'DATA'}[st]||'DATA';}
+
+function makeParamCard(label,val,unit,st,stdText){
+  return `<div class="param-card ${st}">
+    <span class="pc-badge ${st}">${statusLabel(st)}</span>
+    <div class="pc-label">${label}</div>
+    <div class="pc-value ${st}">${val!==0&&!isNaN(val)?val:'-'} <span style="font-size:0.65rem;opacity:0.7;">${unit}</span></div>
+    <div class="pc-std">Std: ${stdText}</div>
+  </div>`;
+}
+function makeGauge(label,pct,st,valText){
+  pct=Math.min(100,Math.max(0,pct));
+  return `<div class="gauge-wrap">
+    <div class="gauge-label"><span>${label}</span><span class="${st}" style="font-family:'Share Tech Mono',monospace;font-size:0.72rem;">${valText}</span></div>
+    <div class="gauge-track"><div class="gauge-fill ${st}" style="width:${pct}%"></div></div>
+  </div>`;
+}
+function makeAction(no,komponen,temuan,tindakan,prioritas,waktu){
+  return `<tr>
+    <td>${no}</td>
+    <td style="color:var(--white);font-weight:500;">${komponen}</td>
+    <td style="color:var(--muted);">${temuan}</td>
+    <td style="color:var(--text);">${tindakan}</td>
+    <td><span class="priority ${prioritas}">${{high:'🔴 SEGERA',medium:'🟡 PENTING',low:'🟢 RUTIN'}[prioritas]}</span></td>
+    <td style="font-family:'Share Tech Mono',monospace;font-size:0.73rem;color:var(--muted);">${waktu}</td>
+  </tr>`;
+}
+
+// ===== MAIN ANALYSIS =====
+let lastResult=null;
+
+function runAnalysis(){
+  const merk=s('merkChiller');const std=STANDARDS[merk]||STANDARDS.york;
+  const jenis=s('jenisChiller');const isAirCooled=jenis.includes('air_cooled');
+
+  // Calculated values
+  const chwet=v('chwet'),chwlt=v('chwlt');
+  const cwet=v('cwet'),cwlt=v('cwlt');
+  const dtChw=chwet-chwlt;
+  const dtCw=cwlt-cwet;
+  const rla=v('rla'),fla=v('fla');
+  const rlaRatio=fla>0?((rla/fla)*100):0;
+  const approachEvap=v('approachEvap');
+  const approachCond=v('approachCond');
+  const evapRefTemp=v('evapRefTemp');
+  const condRefTemp=v('condRefTemp');
+  const discTemp=v('discTemp'),suctTemp=v('suctTemp');
+  const discRatio=suctTemp>0?discTemp/suctTemp:0;
+  const oilPres=v('oilPres'),oilTemp=v('oilTemp');
+  const kwInput=v('kwInput'),kapTR=v('kapasitasTR');
+  const kw_per_tr=kwInput>0&&kapTR>0?kwInput/kapTR:0;
+  const runHours=v('runHours');
+  const pf=v('powerFactor');
+
+  // CT Values
+  const ctHotIn=v('ctHotIn'),ctColdOut=v('ctColdOut');
+  const wetBulb=v('wetBulb');
+  const ctRange=ctHotIn-ctColdOut;
+  const ctApproach=ctColdOut-wetBulb;
+  const ctEff=wetBulb>0&&ctHotIn>ctColdOut?((ctRange/(ctHotIn-wetBulb))*100):0;
+  const ctFanAmp=v('ctFanAmp'),ctFanFLA=v('ctFanFLA');
+  const ctFanRatio=ctFanFLA>0?((ctFanAmp/ctFanFLA)*100):0;
+  const ctTDS=v('ctTDS'),ctPH=v('ctPH'),ctCOC=v('ctCOC');
+
+  // ===== GENERATE CHILLER PARAM CARDS =====
+  const stDtChw=getStatus(dtChw,4.5,6.5,3.0,4.4,7.0,10);
+  const stDtCw=getStatus(dtCw,4.5,6.5,3.0,4.4,7.0,10);
+  const stCHWLT=chwlt>0?getStatus(chwlt,std.chwlt-0.5,std.chwlt+1.0,std.chwlt+1.1,std.chwlt+2.5):'info';
+  const stCWET=cwet>0?getStatus(cwet,26,31,31.1,34):'info';
+  const stApEvap=approachEvap>0?getStatus(approachEvap,0,1.8,1.9,3.0):'info';
+  const stApCond=approachCond>0?getStatus(approachCond,0,2.5,2.6,4.0):'info';
+  const stRLA=rlaRatio>0?getStatus(rlaRatio,60,100,100.1,110):'info';
+  const stOilPres=oilPres>0?getStatus(oilPres,4.0,8.0,3.0,3.9):'info';
+  const stOilTemp=oilTemp>0?getStatus(oilTemp,40,60,61,75):'info';
+  const stPF=pf>0?getStatus(pf,0.82,0.98,0.7,0.81):'info';
+  const stKwTR=kw_per_tr>0?(isAirCooled?getStatus(kw_per_tr,0.3,0.5,0.5,0.65):getStatus(kw_per_tr,0.15,0.25,0.25,0.35)):'info';
+  const stDiscTemp=discTemp>0?getStatus(discTemp,55,75,75.1,90):'info';
+
+  // Chiller Health Score
+  const scores_chiller=[];
+  if(stDtChw!=='info')scores_chiller.push({ok:100,warn:55,danger:15}[stDtChw]);
+  if(stCHWLT!=='info')scores_chiller.push({ok:100,warn:60,danger:10}[stCHWLT]);
+  if(stApEvap!=='info')scores_chiller.push({ok:100,warn:55,danger:10}[stApEvap]);
+  if(stRLA!=='info')scores_chiller.push({ok:100,warn:50,danger:5}[stRLA]);
+  if(stOilPres!=='info')scores_chiller.push({ok:100,warn:60,danger:0}[stOilPres]);
+  const chillerScore=scores_chiller.length>0?Math.round(scores_chiller.reduce((a,b)=>a+b,0)/scores_chiller.length):75;
+
+  // CT Health Score
+  const stCtRange=ctRange>0?getStatus(ctRange,4.5,6.5,3,4.4):'info';
+  const stCtApp=ctApproach>0?getStatus(ctApproach,0,2,2.1,4):'info';
+  const stCtTDS=ctTDS>0?getStatus(ctTDS,500,1500,1500,2500):'info';
+  const stCtPH=ctPH>0?getStatus(ctPH,7.0,8.0,6.5,6.9):'info';
+  const stCtFan=ctFanRatio>0?getStatus(ctFanRatio,60,100,100,110):'info';
+  const scores_ct=[];
+  if(stCtRange!=='info')scores_ct.push({ok:100,warn:60,danger:20}[stCtRange]);
+  if(stCtApp!=='info')scores_ct.push({ok:100,warn:55,danger:10}[stCtApp]);
+  if(stCtTDS!=='info')scores_ct.push({ok:100,warn:60,danger:20}[stCtTDS]);
+  if(stCtPH!=='info')scores_ct.push({ok:100,warn:55,danger:15}[stCtPH]);
+  const ctScore=scores_ct.length>0?Math.round(scores_ct.reduce((a,b)=>a+b,0)/scores_ct.length):75;
+
+  // Overall status
+  const chStatus=chillerScore>=80?'ok':chillerScore>=60?'warn':'danger';
+  const ctStatus=ctScore>=80?'ok':ctScore>=60?'warn':'danger';
+
+  // ===== RENDER CHILLER STATUS BANNER =====
+  const cBanner=document.getElementById('chillerStatusBanner');
+  cBanner.className='status-banner '+chStatus;
+  document.getElementById('chillerStatusIcon').textContent={ok:'✅',warn:'⚠️',danger:'🚨'}[chStatus];
+  document.getElementById('chillerStatusText').className='sb-status '+chStatus;
+  document.getElementById('chillerStatusText').textContent={ok:'PERFORMA BAIK — NORMAL',warn:'PERLU PERHATIAN — LAKUKAN PEMERIKSAAN',danger:'KONDISI KRITIS — TINDAKAN SEGERA!'}[chStatus];
+  document.getElementById('chillerStatusDesc').textContent=getChillerDesc(chStatus,merk,dtChw,rlaRatio,approachEvap);
+  document.getElementById('chillerScoreVal').className='score-val '+chStatus;
+  document.getElementById('chillerScoreVal').textContent=chillerScore+'%';
+
+  // Chiller Param Cards
+  document.getElementById('chillerParams').innerHTML=[
+    makeParamCard('CHWLT (Leaving Temp)',chwlt,'°C',stCHWLT,`${std.chwlt}°C`),
+    makeParamCard('CHWET (Entering Temp)',chwet,'°C','info',`${std.chwet}°C`),
+    makeParamCard('ΔT Chilled Water',dtChw.toFixed(1),'°C',getStatus(dtChw,4.5,6.5,3.0,4.4),'5–6°C'),
+    makeParamCard('CWET (Cond. Entering)',cwet,'°C',stCWET,'29–30°C'),
+    makeParamCard('CWLT (Cond. Leaving)',cwlt,'°C','info','35–36°C'),
+    makeParamCard('ΔT Condenser Water',dtCw.toFixed(1),'°C',getStatus(dtCw,4.5,6.5,3.0,4.4),'5–6°C'),
+    makeParamCard('Approach Evaporator',approachEvap,'°C',stApEvap,'≤ 1.5°C'),
+    makeParamCard('Approach Condenser',approachCond,'°C',stApCond,'≤ 2.5°C'),
+    makeParamCard('Evap. Refrig. Temp',v('evapRefTemp'),'°C','info','3–5°C'),
+    makeParamCard('Cond. Refrig. Temp',condRefTemp,'°C',getStatus(condRefTemp,35,42,42.1,50),'35–42°C'),
+  ].join('');
+
+  // Electric Param Cards
+  document.getElementById('electricParams').innerHTML=[
+    makeParamCard('RLA (Running Amps)',rla,'A','info','≤ FLA'),
+    makeParamCard('FLA (Full Load Amps)',fla,'A','info','Nameplate'),
+    makeParamCard('RLA / FLA Ratio',rlaRatio.toFixed(1),'%',stRLA,'80–100%'),
+    makeParamCard('Power Factor',pf,'-',stPF,'0.85–0.95'),
+    makeParamCard('kW Input',kwInput,'kW','info','—'),
+    makeParamCard('kW/TR (Efficiency)',kw_per_tr.toFixed(3),'kW/TR',stKwTR,isAirCooled?'0.30–0.50':'0.15–0.25'),
+    makeParamCard('Oil Pressure',oilPres,'Bar',stOilPres,'4–8 Bar'),
+    makeParamCard('Oil Temperature',oilTemp,'°C',stOilTemp,'40–60°C'),
+    makeParamCard('Discharge Temp',discTemp,'°C',stDiscTemp,'55–75°C'),
+    makeParamCard('Suction Temp',suctTemp,'°C',getStatus(suctTemp,2,8,-2,1),'2–8°C'),
+  ].join('');
+
+  // ===== CT STATUS BANNER =====
+  const ctBanner=document.getElementById('ctStatusBanner');
+  ctBanner.className='status-banner '+ctStatus;
+  document.getElementById('ctStatusIcon').textContent={ok:'🌀',warn:'⚠️',danger:'🚨'}[ctStatus];
+  document.getElementById('ctStatusText').className='sb-status '+ctStatus;
+  document.getElementById('ctStatusText').textContent={ok:'COOLING TOWER — PERFORMA NORMAL',warn:'COOLING TOWER — PERLU PERHATIAN',danger:'COOLING TOWER — KONDISI KRITIS!'}[ctStatus];
+  document.getElementById('ctStatusDesc').textContent=getCTDesc(ctStatus,ctRange,ctApproach,ctTDS,ctPH);
+  document.getElementById('ctScoreVal').className='score-val '+ctStatus;
+  document.getElementById('ctScoreVal').textContent=ctScore+'%';
+
+  // CT Param Cards
+  document.getElementById('ctParams').innerHTML=[
+    makeParamCard('Range CT',ctRange.toFixed(1),'°C',stCtRange,'5–6°C'),
+    makeParamCard('Approach CT',ctApproach.toFixed(1),'°C',stCtApp,'≤ 2°C'),
+    makeParamCard('Efisiensi CT',ctEff.toFixed(1),'%',getStatus(ctEff,65,100,50,64.9),'≥ 65%'),
+    makeParamCard('Wet Bulb Temp',wetBulb,'°C','info','Ambient'),
+    makeParamCard('Hot Water In',ctHotIn,'°C','info','35°C'),
+    makeParamCard('Cold Water Out',ctColdOut,'°C','info','29°C'),
+    makeParamCard('Fan Ampere Ratio',ctFanRatio.toFixed(1),'%',stCtFan,'80–100%'),
+    makeParamCard('TDS Conductivity',ctTDS,'µS/cm',stCtTDS,'800–1500'),
+    makeParamCard('pH Air CT',ctPH,'-',stCtPH,'7.0–8.0'),
+    makeParamCard('COC',ctCOC,'-',getStatus(ctCOC,3,5,2,2.9),'3–5'),
+  ].join('');
+
+  // ===== GAUGES =====
+  document.getElementById('chillerGauges').innerHTML=[
+    makeGauge('ΔT Chilled Water',((dtChw/6)*100),getStatus(dtChw,4.5,6.5,3.0,4.4),`${dtChw.toFixed(1)}°C / 6°C`),
+    makeGauge('RLA / FLA Ratio',rlaRatio,stRLA,`${rlaRatio.toFixed(1)}%`),
+    makeGauge('Approach Evap.',((approachEvap/3)*100),stApEvap,`${approachEvap}°C`),
+    makeGauge('Approach Cond.',((approachCond/4)*100),stApCond,`${approachCond}°C`),
+    makeGauge('Oil Temperature',((oilTemp/80)*100),stOilTemp,`${oilTemp}°C`),
+    makeGauge('Discharge Temp',((discTemp/100)*100),stDiscTemp,`${discTemp}°C`),
+    makeGauge('kW/TR Efisiensi',isAirCooled?(kw_per_tr/0.65)*100:(kw_per_tr/0.30)*100,stKwTR,`${kw_per_tr.toFixed(3)} kW/TR`),
+  ].join('');
+
+  document.getElementById('ctGauges').innerHTML=[
+    makeGauge('Range Cooling Tower',((ctRange/6)*100),stCtRange,`${ctRange.toFixed(1)}°C / 6°C`),
+    makeGauge('Approach CT',((ctApproach/4)*100),stCtApp,`${ctApproach.toFixed(1)}°C`),
+    makeGauge('Efisiensi CT',ctEff,getStatus(ctEff,65,100,50,64.9),`${ctEff.toFixed(1)}%`),
+    makeGauge('Fan Ampere Ratio',ctFanRatio,stCtFan,`${ctFanRatio.toFixed(1)}%`),
+    makeGauge('TDS Level',((ctTDS/2500)*100),stCtTDS,`${ctTDS} µS/cm`),
+    makeGauge('pH Air',(((ctPH-6)/(9-6))*100),stCtPH,`pH ${ctPH}`),
+  ].join('');
+
+  // ===== ACTION TABLE =====
+  const actions=[];let no=1;
+
+  // Chiller actions
+  if(dtChw<3.5)actions.push(makeAction(no++,'Evaporator / CHW Pump','ΔT Chilled Water rendah ('+dtChw.toFixed(1)+'°C)','1) Periksa flow meter CHW pump. 2) Cek apakah ada bypass valve bocor. 3) Cek fouling evaporator tube. 4) Lakukan tube cleaning bila perlu.','high','≤ 7 Hari'));
+  if(approachEvap>2.0)actions.push(makeAction(no++,'Evaporator Tube','Approach Evap tinggi ('+approachEvap+'°C) — indikasi fouling','1) Lakukan chemical cleaning evaporator. 2) Brush tube secara mekanik. 3) Analisis air untuk hardness. 4) Periksa water treatment system.','high','≤ 14 Hari'));
+  if(approachCond>3.0)actions.push(makeAction(no++,'Condenser Tube','Approach Condenser tinggi ('+approachCond+'°C) — fouling/scaling','1) Flush condenser dengan acid descaler. 2) Mechanical tube cleaning. 3) Periksa blow down CT. 4) Naikkan inhibitor dosage.','high','≤ 7 Hari'));
+  if(rlaRatio>100)actions.push(makeAction(no++,'Kompresor / Motor','RLA melebihi FLA ('+rlaRatio.toFixed(1)+'%) — beban berlebih','1) SEGERA: cek setting capacity control. 2) Kurangi beban pendinginan jika bisa. 3) Periksa kondisi refrigerant. 4) Cek voltage supply. 5) Hubungi teknisi senior.','high','SEGERA'));
+  if(cwet>32)actions.push(makeAction(no++,'Condenser / Cooling Tower','CWET terlalu tinggi ('+cwet+'°C) — risiko HPC trip','1) Periksa performa cooling tower. 2) Cek apakah CT fan berfungsi semua. 3) Bersihkan fill media CT. 4) Periksa makeup water CT.','high','≤ 3 Hari'));
+  if(oilPres<3.5&&oilPres>0)actions.push(makeAction(no++,'Lubrication System','Oil pressure rendah ('+oilPres+' Bar)','1) Periksa level oil di sight glass. 2) Cek oil separator. 3) Analisis oil sample. 4) Periksa oil pump dan filter. 5) Siap-siap matikan unit jika terus menurun.','high','≤ 3 Hari'));
+  if(oilTemp>62&&oilTemp>0)actions.push(makeAction(no++,'Oil Cooling System','Oil temperature tinggi ('+oilTemp+'°C)','1) Periksa oil cooler / heat exchanger. 2) Cek flow air ke oil cooler. 3) Bersihkan oil cooler bila perlu. 4) Periksa oil level.','medium','≤ 7 Hari'));
+  if(discTemp>78&&discTemp>0)actions.push(makeAction(no++,'Kompresor (Discharge)','Discharge temperature tinggi ('+discTemp+'°C)','1) Cek tekanan refrigerant. 2) Periksa kondisi valve. 3) Cek superheat setting. 4) Periksa kondensasi — pastikan condenser bersih.','medium','≤ 7 Hari'));
+  if(runHours>8000&&runHours>0)actions.push(makeAction(no++,'Chiller Unit — Overhaul','Running hours sudah '+runHours.toLocaleString()+' jam','1) Lakukan penggantian oil & oil filter. 2) Eddy current test tube. 3) Inspeksi kompresor. 4) Cek refrigerant charge. 5) Kalibrasi semua sensor.','medium','Plan 30 Hari'));
+  if(pf>0&&pf<0.82)actions.push(makeAction(no++,'Electrical / Kapasitor Bank','Power factor rendah ('+pf+')','1) Periksa kapasitor bank. 2) Cek harmonik pada instalasi. 3) Konsultasi ke electrical engineer.','medium','≤ 30 Hari'));
+  if(chwlt>8.5&&chwlt>0)actions.push(makeAction(no++,'Control System / Setpoint','CHWLT terlalu tinggi ('+chwlt+'°C) dari setpoint','1) Cek setpoint di panel chiller. 2) Periksa kontrol unloader. 3) Cek sensor temperatur CHW.','medium','≤ 14 Hari'));
+
+  // CT Actions
+  if(ctApproach>3&&ctApproach>0)actions.push(makeAction(no++,'Cooling Tower — Fill Media','Approach CT buruk ('+ctApproach.toFixed(1)+'°C) — fill media kotor/rusak','1) Inspeksi fill media secara visual. 2) Bersihkan atau ganti fill media. 3) Periksa distributor nozzle. 4) Cek drift eliminator.','high','≤ 7 Hari'));
+  if(ctTDS>1600&&ctTDS>0)actions.push(makeAction(no++,'Water Treatment CT','TDS terlalu tinggi ('+ctTDS+' µS/cm) — risiko scaling','1) Tingkatkan blow down rate. 2) Turunkan Cycles of Concentration. 3) Injeksi scale inhibitor tambahan. 4) Cek makeup water source.','high','≤ 3 Hari'));
+  if((ctPH<6.8||ctPH>8.5)&&ctPH>0)actions.push(makeAction(no++,'Water Treatment CT','pH menyimpang ('+ctPH+') — risiko korosi/scaling','1) Adjust dosage acid/alkali treatment. 2) Cek chemical injection pump. 3) Ambil sample air untuk lab analisis. 4) Kalibrasi pH sensor.','high','≤ 3 Hari'));
+  if(ctFanRatio>100&&ctFanRatio>0)actions.push(makeAction(no++,'CT Fan Motor','Fan motor overload ('+ctFanRatio.toFixed(1)+'% FLA)','1) Periksa belt tension (jika belt drive). 2) Cek keseimbangan blade fan. 3) Periksa bearing fan motor. 4) Cek keausan fill media — bisa jadi berat.','medium','≤ 7 Hari'));
+  if(ctRange<3&&ctRange>0)actions.push(makeAction(no++,'Cooling Tower — Performa','Range CT rendah ('+ctRange.toFixed(1)+'°C) — CT kurang efektif','1) Periksa semua fan beroperasi. 2) Cek distribusi air (nozzle). 3) Periksa fill media. 4) Bandingkan dengan flow rate CW.','medium','≤ 14 Hari'));
+
+  if(actions.length===0){
+    actions.push(makeAction(1,'Semua Komponen','Semua parameter dalam kondisi normal','Lanjutkan monitoring rutin harian. Catat log parameter setiap shift. Jadwalkan preventive maintenance sesuai jadwal.','low','Rutin'));
+  }
+  document.getElementById('actionBody').innerHTML=actions.join('');
+
+  // ===== SAVE RESULT =====
+  lastResult={
+    timestamp:new Date().toISOString(),
+    gedung:s('gedung'),teknisi:s('teknisi'),lokasi:s('lokasi'),noLaporan:s('noLaporan'),
+    merkChiller:s('merkChiller'),modelChiller:s('modelChiller'),jenisChiller:s('jenisChiller'),
+    kapasitasTR:v('kapasitasTR'),refrigerant:s('refrigerant'),runHours:v('runHours'),tahunInstalasi:v('tahunInstalasi'),
+    merkCT:s('merkCT'),jenisCT:s('jenisCT'),kapasitasCT:v('kapasitasCT'),
+    chwlt,chwet,cwet,cwlt,dtChw,dtCw,approachEvap,approachCond,
+    rla,fla,rlaRatio,pf,kwInput,kw_per_tr,oilPres,oilTemp,discTemp,suctTemp,
+    ctRange,ctApproach,ctEff,ctTDS,ctPH,ctCOC,ctFanRatio,
+    chillerScore,ctScore,chStatus,ctStatus,
+    actionsCount:actions.length
+  };
+
+  switchPage('result');
+}
+
+function getChillerDesc(st,merk,dtChw,rlaRatio,approachEvap){
+  if(st==='ok')return`Chiller ${merk.toUpperCase()} beroperasi dalam parameter normal. ΔT Chilled Water: ${dtChw.toFixed(1)}°C, RLA ratio: ${rlaRatio.toFixed(1)}%. Lanjutkan monitoring rutin.`;
+  if(st==='warn')return`Beberapa parameter memerlukan perhatian. Periksa ${approachEvap>2?'fouling evaporator (approach tinggi)':'kondisi operasi'} dan ${rlaRatio>90?'beban kompresor mendekati batas':'parameter lainnya'}. Jadwalkan pemeriksaan dalam 7–14 hari.`;
+  return`KONDISI KRITIS terdeteksi! Segera lakukan pemeriksaan menyeluruh. ${rlaRatio>100?'RLA MELEBIHI FLA — risiko trip/kerusakan kompresor!':''} ${approachEvap>3?'Approach sangat tinggi — fouling parah!':''} Hubungi teknisi senior segera.`;
+}
+function getCTDesc(st,ctRange,ctApproach,ctTDS,ctPH){
+  if(st==='ok')return`Cooling Tower beroperasi normal. Range: ${ctRange.toFixed(1)}°C, Approach: ${ctApproach.toFixed(1)}°C, TDS: ${ctTDS} µS/cm, pH: ${ctPH}. Kualitas air baik.`;
+  if(st==='warn')return`CT memerlukan perhatian. ${ctApproach>2.5?'Approach CT tinggi — periksa fill media. ':''}${ctTDS>1400?'TDS mendekati batas — tingkatkan blow down. ':''}${(ctPH<7||ctPH>8)?'pH menyimpang — adjust water treatment. ':''}`;
+  return`COOLING TOWER KONDISI KRITIS! ${ctTDS>1800?'TDS sangat tinggi — risiko scaling parah! ':''}${(ctPH<6.5||ctPH>8.5)?'pH berbahaya — korosi/scaling cepat! ':''}${ctApproach>4?'Approach sangat buruk — fill media rusak! ':''}Tindakan segera diperlukan!`;
+}
+
+// ===== HISTORY =====
+function getHistory(){return JSON.parse(localStorage.getItem('chillerHistory')||'[]');}
+function saveHistory(){
+  if(!lastResult){showToast('⚠️ Belum ada hasil analisis!');return;}
+  const history=getHistory();history.unshift(lastResult);
+  if(history.length>100)history.pop();
+  localStorage.setItem('chillerHistory',JSON.stringify(history));
+  showToast('✅ Data berhasil disimpan ke history!');
+  document.getElementById('tabResult').textContent='📊 Analisis ✓';
+}
+function renderHistory(){
+  const history=getHistory();
+  const search=s('histSearch').toLowerCase();
+  const filter=s('histFilter');
+  document.getElementById('historyCount').textContent=history.length+' Rekaman';
+  let filtered=history.filter(h=>{
+    const matchSearch=!search||(h.gedung||'').toLowerCase().includes(search)||(h.teknisi||'').toLowerCase().includes(search)||(h.merkChiller||'').toLowerCase().includes(search);
+    const matchFilter=filter==='all'||h.chStatus===filter;
+    return matchSearch&&matchFilter;
+  });
+  if(filtered.length===0){
+    document.getElementById('historyBody').innerHTML='<tr><td colspan="10"><div class="empty-state"><div class="es-icon">📋</div><p>Tidak ada data yang sesuai filter.</p></div></td></tr>';
+    return;
+  }
+  const merkMap={york:'York',carrier:'Carrier',trane:'Trane',mcquay:'McQuay',hitachi:'Hitachi',mitsubishi:'Mitsubishi',lennox:'Lennox',smardt:'Smardt'};
+  const jenisShort={water_cooled_centrifugal:'WC Centrifugal',water_cooled_screw:'WC Screw',water_cooled_scroll:'WC Scroll',air_cooled_scroll:'AC Scroll',air_cooled_screw:'AC Screw',air_cooled_inverter:'AC Inverter'};
+  document.getElementById('historyBody').innerHTML=filtered.map((h,i)=>`
+    <tr>
+      <td><span class="ht-status ${h.chStatus}"></span></td>
+      <td style="font-family:'Share Tech Mono',monospace;font-size:0.7rem;color:var(--muted);">${new Date(h.timestamp).toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</td>
+      <td style="color:var(--white);font-weight:500;">${h.gedung||'—'}</td>
+      <td>${h.teknisi||'—'}</td>
+      <td>${merkMap[h.merkChiller]||h.merkChiller||'—'}</td>
+      <td style="font-size:0.72rem;color:var(--muted);">${jenisShort[h.jenisChiller]||h.jenisChiller||'—'}</td>
+      <td>${h.kapasitasTR||'—'} TR</td>
+      <td><span style="color:var(--${h.chStatus==='ok'?'green':h.chStatus==='warn'?'yellow':'red'});font-family:'Share Tech Mono',monospace;font-weight:700;">${h.chillerScore}%</span></td>
+      <td><span style="color:var(--${h.ctStatus==='ok'?'green':h.ctStatus==='warn'?'yellow':'red'});font-family:'Share Tech Mono',monospace;font-weight:700;">${h.ctScore}%</span></td>
+      <td>
+        <button class="btn-sm del" onclick="deleteHistory(${getHistory().indexOf(h)})">🗑️</button>
+      </td>
+    </tr>`).join('');
+}
+function deleteHistory(idx){
+  const h=getHistory();h.splice(idx,1);localStorage.setItem('chillerHistory',JSON.stringify(h));
+  renderHistory();drawTrend();showToast('🗑️ Data dihapus');
+}
+function clearHistory(){
+  if(!confirm('Hapus semua history?'))return;
+  localStorage.removeItem('chillerHistory');renderHistory();drawTrend();showToast('🗑️ History dikosongkan');
+}
+
+// ===== TREND CHART =====
+function drawTrend(){
+  const canvas=document.getElementById('trendCanvas');
+  if(!canvas)return;
+  const history=getHistory().slice(0,15).reverse();
+  const W=canvas.parentElement.clientWidth,H=140;
+  canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  if(history.length<2){
+    ctx.fillStyle='rgba(74,112,144,0.5)';ctx.font='12px Exo 2,sans-serif';ctx.textAlign='center';
+    ctx.fillText('Perlu minimal 2 data untuk menampilkan trend',W/2,H/2);return;
+  }
+  const pad=30,chartW=W-pad*2,chartH=H-pad*2;
+  ctx.strokeStyle='#1a3a5c';ctx.lineWidth=0.5;
+  for(let i=0;i<=4;i++){const y=pad+chartH-i*(chartH/4);ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-pad,y);ctx.stroke();
+    ctx.fillStyle='#4a7090';ctx.font='9px Share Tech Mono';ctx.textAlign='right';ctx.fillText(i*25+'%',pad-4,y+3);}
+  const step=chartW/(history.length-1);
+  [[history.map(h=>h.chillerScore),'#00e676','Chiller'],[history.map(h=>h.ctScore),'#00a8ff','CT']].forEach(([data,color,lbl])=>{
+    ctx.strokeStyle=color;ctx.lineWidth=2;ctx.shadowColor=color;ctx.shadowBlur=5;
+    ctx.beginPath();
+    data.forEach((v,i)=>{const x=pad+i*step,y=pad+chartH-(v/100)*chartH;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+    ctx.stroke();ctx.shadowBlur=0;
+    data.forEach((v,i)=>{const x=pad+i*step,y=pad+chartH-(v/100)*chartH;
+      ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();});
+  });
+  // Legend
+  ctx.fillStyle='#00e676';ctx.beginPath();ctx.rect(pad,H-12,20,3);ctx.fill();
+  ctx.fillStyle='#4a7090';ctx.font='9px Exo 2';ctx.textAlign='left';ctx.fillText('Chiller Score',pad+24,H-8);
+  ctx.fillStyle='#00a8ff';ctx.beginPath();ctx.rect(pad+90,H-12,20,3);ctx.fill();
+  ctx.fillStyle='#4a7090';ctx.fillText('CT Score',pad+114,H-8);
+}
+
+// ===== EXPORT PDF =====
+async function exportPDF(){
+  if(!lastResult){showToast('⚠️ Tidak ada data untuk diekspor!');return;}
+  const{jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  const pw=doc.internal.pageSize.getWidth(),ph=doc.internal.pageSize.getHeight();
+  const R=lastResult;
+  const today=new Date().toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  const merkMap={york:'York (Johnson Controls)',carrier:'Carrier',trane:'Trane',mcquay:'McQuay / Daikin',hitachi:'Hitachi',mitsubishi:'Mitsubishi Heavy',lennox:'Lennox',smardt:'Smardt'};
+  const statusColor={ok:[0,150,80],warn:[180,140,0],danger:[180,20,40]};
+  const sc=statusColor[R.chStatus],ctc=statusColor[R.ctStatus];
+
+  function addHeader(title,pageNum){
+    doc.setFillColor(5,13,26);doc.rect(0,0,pw,ph,'F');
+    doc.setFillColor(0,80,140);doc.rect(0,0,pw,16,'F');
+    doc.setFillColor(0,168,255);doc.rect(0,16,pw,1,'F');
+    doc.setTextColor(255,255,255);doc.setFontSize(9);doc.setFont('helvetica','bold');
+    doc.text('❄ CHILLER & CT PERFORMANCE ANALYZER PRO v3.0',pw/2,6,{align:'center'});
+    doc.setFontSize(7);doc.setFont('helvetica','normal');doc.setTextColor(150,190,230);
+    doc.text(title,pw/2,11.5,{align:'center'});
+    doc.setTextColor(0,168,255);doc.text(R.noLaporan||'RPT-001',pw-5,6,{align:'right'});
+    doc.text(`Hal ${pageNum}`,pw-5,11.5,{align:'right'});
+    doc.setFillColor(0,80,140);doc.rect(0,ph-8,pw,8,'F');
+    doc.setTextColor(150,190,230);doc.setFontSize(6.5);doc.setFont('helvetica','normal');
+    doc.text(`Dicetak: ${today} | ${R.gedung||'—'} | Teknisi: ${R.teknisi||'—'}`,pw/2,ph-3,{align:'center'});
+  }
+
+  // ===== HALAMAN 1: COVER =====
+  doc.setFillColor(5,13,26);doc.rect(0,0,pw,ph,'F');
+  doc.setFillColor(0,40,80);doc.rect(0,0,pw,ph,'F');
+
+  // Top accent
+  doc.setFillColor(0,80,140);doc.rect(0,0,pw,4,'F');
+  doc.setFillColor(0,168,255);doc.rect(0,4,pw,1,'F');
+
+  // Diagonal decoration
+  doc.setFillColor(0,30,60);
+  for(let i=0;i<8;i++){doc.rect(0,i*40,pw,20,'F');}
+
+  // Title block
+  doc.setFillColor(0,50,100);doc.roundedRect(15,25,pw-30,50,3,3,'F');
+  doc.setDrawColor(0,168,255);doc.setLineWidth(0.5);doc.roundedRect(15,25,pw-30,50,3,3,'S');
+  doc.setTextColor(0,229,255);doc.setFontSize(20);doc.setFont('helvetica','bold');
+  doc.text('CHILLER & CT',pw/2,42,{align:'center'});
+  doc.setTextColor(255,255,255);doc.setFontSize(14);
+  doc.text('PERFORMANCE REPORT',pw/2,52,{align:'center'});
+  doc.setDrawColor(0,168,255);doc.setLineWidth(0.3);doc.line(25,57,pw-25,57);
+  doc.setTextColor(150,200,240);doc.setFontSize(7.5);doc.setFont('helvetica','normal');
+  doc.text('Preventive Maintenance Intelligence System — HVAC PRO v3.0',pw/2,63,{align:'center'});
+
+  // Project info box
+  doc.setFillColor(0,20,45);doc.roundedRect(15,85,pw-30,55,3,3,'F');
+  doc.setDrawColor(0,100,180);doc.roundedRect(15,85,pw-30,55,3,3,'S');
+  const info=[
+    ['Gedung / Proyek',R.gedung||'—'],['Lokasi',R.lokasi||'—'],
+    ['Teknisi',R.teknisi||'—'],['Tanggal',new Date(R.timestamp).toLocaleString('id-ID')],
+    ['No. Laporan',R.noLaporan||'—'],
+  ];
+  let iy=95;doc.setTextColor(0,168,255);doc.setFontSize(8);doc.setFont('helvetica','bold');
+  doc.text('INFORMASI PROYEK',pw/2,91,{align:'center'});
+  info.forEach(([l,v])=>{
+    doc.setTextColor(100,160,210);doc.setFontSize(7.5);doc.setFont('helvetica','normal');
+    doc.text(l+':',25,iy);
+    doc.setTextColor(220,240,255);doc.setFont('helvetica','bold');
+    doc.text(v,80,iy);iy+=8;
+  });
+
+  // Chiller info
+  doc.setFillColor(0,20,45);doc.roundedRect(15,148,pw-30,45,3,3,'F');
+  doc.setDrawColor(0,100,180);doc.roundedRect(15,148,pw-30,45,3,3,'S');
+  doc.setTextColor(0,168,255);doc.setFontSize(8);doc.setFont('helvetica','bold');doc.text('IDENTIFIKASI UNIT',pw/2,154,{align:'center'});
+  const ids=[
+    ['Merk Chiller',merkMap[R.merkChiller]||R.merkChiller],['Model',R.modelChiller||'—'],
+    ['Jenis',R.jenisChiller?.replace(/_/g,' ').toUpperCase()||'—'],
+    ['Kapasitas',R.kapasitasTR+' TR'],['Refrigerant',R.refrigerant||'—'],
+    ['Running Hours',R.runHours.toLocaleString()+' jam'],
+  ];
+  iy=162;const cx=(pw-30)/2;
+  ids.forEach(([l,v],i)=>{const col=i%2,row=Math.floor(i/2);
+    const x=25+col*(cx+5);const y=162+row*8;
+    doc.setTextColor(100,160,210);doc.setFontSize(7);doc.setFont('helvetica','normal');doc.text(l+':',x,y);
+    doc.setTextColor(220,240,255);doc.setFont('helvetica','bold');doc.text(v,x+30,y);});
+
+  // Score boxes
+  [['CHILLER',R.chillerScore,R.chStatus,215],['COOLING TOWER',R.ctScore,R.ctStatus,215]].forEach(([lbl,score,st,baseY],i)=>{
+    const c=statusColor[st];const bx=20+i*(pw/2-10),bw=pw/2-25;
+    doc.setFillColor(0,20,45);doc.roundedRect(bx,baseY,bw,35,3,3,'F');
+    doc.setFillColor(...c);doc.rect(bx,baseY,bw,4,'F');
+    doc.setTextColor(...c);doc.setFontSize(7);doc.setFont('helvetica','bold');doc.text(lbl+' HEALTH SCORE',bx+bw/2,baseY+10,{align:'center'});
+    doc.setFontSize(22);doc.text(score+'%',bx+bw/2,baseY+25,{align:'center'});
+    doc.setFontSize(7);doc.setFont('helvetica','normal');
+    doc.text({ok:'NORMAL',warn:'PERHATIAN',danger:'KRITIS'}[st],bx+bw/2,baseY+32,{align:'center'});
+  });
+
+  // Bottom bar
+  doc.setFillColor(0,80,140);doc.rect(0,ph-8,pw,8,'F');
+  doc.setTextColor(150,190,230);doc.setFontSize(6.5);doc.setFont('helvetica','normal');
+  doc.text('Chiller & CT Performance Analyzer PRO — HVAC Preventive Maintenance System',pw/2,ph-3,{align:'center'});
+
+  // ===== HALAMAN 2: CHILLER PARAMETERS =====
+  doc.addPage();addHeader('PARAMETER CHILLER — EVAPORATOR & KONDENSER',2);
+  let y=22;
+
+  function sBar(title,col){
+    doc.setFillColor(...col);doc.rect(10,y,pw-20,6,'F');
+    doc.setTextColor(255,255,255);doc.setFontSize(8);doc.setFont('helvetica','bold');
+    doc.text(title,13,y+4.5);y+=8;
+  }
+  function dRow(lbl,actual,std,status,unit,i){
+    const c=statusColor[status]||[100,120,150];
+    doc.setFillColor(i%2===0?8:12,i%2===0?18:22,i%2===0?35:40);
+    doc.rect(10,y,pw-20,6.5,'F');
+    doc.setTextColor(140,170,200);doc.setFontSize(7.5);doc.setFont('helvetica','normal');doc.text(lbl,13,y+4.5);
+    doc.setTextColor(220,240,255);doc.setFont('helvetica','bold');doc.text(String(actual)+' '+unit,pw*0.55,y+4.5);
+    doc.setTextColor(100,130,160);doc.setFont('helvetica','normal');doc.text(String(std),pw*0.72,y+4.5);
+    doc.setFillColor(...c);doc.roundedRect(pw-30,y+1,20,4,1,1,'F');
+    doc.setTextColor(255,255,255);doc.setFontSize(5.5);doc.setFont('helvetica','bold');
+    doc.text({ok:'NORMAL',warn:'PERHATIAN',danger:'KRITIS',info:'DATA'}[status]||'—',pw-20,y+3.8,{align:'center'});
+    y+=6.5;
+  }
+
+  // Header columns
+  doc.setFillColor(0,40,80);doc.rect(10,y,pw-20,5,'F');
+  doc.setTextColor(0,168,255);doc.setFontSize(6.5);doc.setFont('helvetica','bold');
+  doc.text('PARAMETER',13,y+3.5);doc.text('AKTUAL',pw*0.55,y+3.5);
+  doc.text('STANDAR',pw*0.72,y+3.5);doc.text('STATUS',pw-30,y+3.5);y+=6;
+
+  sBar('A. CHILLED WATER SIDE (EVAPORATOR)',[0,70,130]);
+  dRow('CHW Leaving Temp (CHWLT)',R.chwlt,`${STANDARDS[R.merkChiller]?.chwlt||7}°C`,'ok','°C',0);
+  dRow('CHW Entering Temp (CHWET)',R.chwet,`${STANDARDS[R.merkChiller]?.chwet||12}°C`,'info','°C',1);
+  dRow('ΔT Chilled Water',R.dtChw.toFixed(1),'5–6°C',getStatus(R.dtChw,4.5,6.5,3.0,4.4),'°C',2);
+  dRow('Approach Evaporator',R.approachEvap,'≤ 1.5°C',R.approachEvap>0?getStatus(R.approachEvap,0,1.8,1.9,3.0):'info','°C',3);
+  dRow('CHW ΔP (Pressure Drop)',((v('chwPresIn')-v('chwPresOut'))||0).toFixed(2),'0.3–0.5 Bar','info','Bar',4);
+
+  y+=3;sBar('B. CONDENSER WATER SIDE',[0,100,160]);
+  dRow('Condenser Water Entering (CWET)',R.cwet,'29–30°C',getStatus(R.cwet,26,31,31.1,34),'°C',0);
+  dRow('Condenser Water Leaving (CWLT)',R.cwlt,'35–36°C','info','°C',1);
+  dRow('ΔT Condenser Water',R.dtCw.toFixed(1),'5–6°C',getStatus(R.dtCw,4.5,6.5,3.0,4.4),'°C',2);
+  dRow('Approach Condenser',R.approachCond,'≤ 2.5°C',R.approachCond>0?getStatus(R.approachCond,0,2.5,2.6,4.0):'info','°C',3);
+
+  y+=3;sBar('C. ELECTRICAL & COMPRESSOR',[0,60,120]);
+  dRow('Running Load Amps (RLA)',R.rla,'≤ FLA','info','A',0);
+  dRow('Full Load Amps (FLA)',R.fla,'Nameplate','info','A',1);
+  dRow('RLA / FLA Ratio',R.rlaRatio.toFixed(1)+'%','80–100%',getStatus(R.rlaRatio,60,100,100.1,110),'',2);
+  dRow('Power Factor',R.pf,'0.85–0.95',getStatus(R.pf,0.82,0.98,0.7,0.81),'',3);
+  dRow('kW Input',R.kwInput,'—','info','kW',4);
+  dRow('kW/TR (Efficiency)',R.kw_per_tr.toFixed(3),R.jenisChiller?.includes('air')?'0.30–0.50 kW/TR':'0.15–0.25 kW/TR',R.kw_per_tr>0?(R.jenisChiller?.includes('air')?getStatus(R.kw_per_tr,0.3,0.5,0.5,0.65):getStatus(R.kw_per_tr,0.15,0.25,0.25,0.35)):'info','kW/TR',5);
+  dRow('Oil Pressure',R.oilPres,'4–8 Bar',R.oilPres>0?getStatus(R.oilPres,4.0,8.0,3.0,3.9):'info','Bar',6);
+  dRow('Oil Temperature',R.oilTemp,'40–60°C',R.oilTemp>0?getStatus(R.oilTemp,40,60,61,75):'info','°C',7);
+  dRow('Discharge Temp',R.discTemp,'55–75°C',R.discTemp>0?getStatus(R.discTemp,55,75,75.1,90):'info','°C',8);
+  dRow('Suction Temp',R.suctTemp,'2–8°C',getStatus(R.suctTemp,2,8,-2,1),'°C',9);
+
+  // ===== HALAMAN 3: COOLING TOWER =====
+  doc.addPage();addHeader('PARAMETER COOLING TOWER & KUALITAS AIR',3);
+  y=22;
+
+  doc.setFillColor(0,40,80);doc.rect(10,y,pw-20,5,'F');
+  doc.setTextColor(0,168,255);doc.setFontSize(6.5);doc.setFont('helvetica','bold');
+  doc.text('PARAMETER',13,y+3.5);doc.text('AKTUAL',pw*0.55,y+3.5);
+  doc.text('STANDAR',pw*0.72,y+3.5);doc.text('STATUS',pw-30,y+3.5);y+=6;
+
+  sBar('D. COOLING TOWER THERMAL PERFORMANCE',[0,60,100]);
+  dRow('Hot Water Inlet Temp',R.ctHotIn||v('ctHotIn'),'35°C','info','°C',0);
+  dRow('Cold Water Outlet Temp',R.ctColdOut||v('ctColdOut'),'29°C','info','°C',1);
+  dRow('CT Range (Hot - Cold)',R.ctRange.toFixed(1),'5–6°C',getStatus(R.ctRange,4.5,6.5,3,4.4),'°C',2);
+  dRow('Wet Bulb Ambient',R.wetBulb||v('wetBulb'),'Ambient','info','°C',3);
+  dRow('CT Approach (Cold - WBT)',R.ctApproach.toFixed(1),'≤ 2°C',getStatus(R.ctApproach,0,2,2.1,4),'°C',4);
+  dRow('CT Efficiency',R.ctEff.toFixed(1)+'%','≥ 65%',getStatus(R.ctEff,65,100,50,64.9),'',5);
+
+  y+=3;sBar('E. COOLING TOWER ELECTRICAL',[0,60,100]);
+  dRow('Fan Ampere',R.ctFanAmp||v('ctFanAmp'),'≤ FLA','info','A',0);
+  dRow('Fan FLA (Nameplate)',R.ctFanFLA||v('ctFanFLA'),'Nameplate','info','A',1);
+  dRow('Fan Ampere Ratio',R.ctFanRatio.toFixed(1)+'%','80–100%',getStatus(R.ctFanRatio,60,100,100,110),'',2);
+
+  y+=3;sBar('F. KUALITAS AIR COOLING TOWER',[0,80,120]);
+  dRow('TDS / Conductivity',R.ctTDS,'800–1500 µS/cm',getStatus(R.ctTDS,500,1500,1500,2500),'µS/cm',0);
+  dRow('pH Air',R.ctPH,'7.0–8.0',getStatus(R.ctPH,7.0,8.0,6.5,6.9),'',1);
+  dRow('Cycles of Concentration (COC)',R.ctCOC,'3–5',getStatus(R.ctCOC,3,5,2,2.9),'',2);
+  dRow('Make-up Water Flow',R.ctMakeup||v('ctMakeup'),'Sesuai design','info','m³/jam',3);
+
+  // Health summary
+  y+=5;
+  [[`CHILLER HEALTH SCORE: ${R.chillerScore}%`,R.chStatus],[`CT HEALTH SCORE: ${R.ctScore}%`,R.ctStatus]].forEach(([txt,st],i)=>{
+    const c=statusColor[st];const bx=10+i*(pw/2-5);
+    doc.setFillColor(0,20,45);doc.roundedRect(bx,y,pw/2-15,14,2,2,'F');
+    doc.setFillColor(...c);doc.rect(bx,y,4,14,'F');
+    doc.setTextColor(...c);doc.setFontSize(9);doc.setFont('helvetica','bold');
+    doc.text(txt,bx+8,y+9);
+  });
+
+  // ===== HALAMAN 4: REKOMENDASI =====
+  doc.addPage();addHeader('REKOMENDASI TINDAKAN PREVENTIF & KOREKTIF',4);
+  y=22;
+
+  doc.setFillColor(0,40,80);doc.rect(10,y,pw-20,5,'F');
+  doc.setTextColor(0,168,255);doc.setFontSize(6.5);doc.setFont('helvetica','bold');
+  ['No','Komponen','Temuan','Tindakan','Prioritas','Waktu'].forEach((h,i)=>{
+    const xs=[10,18,50,90,155,175];doc.text(h,xs[i]+2,y+3.5);});y+=6;
+
+  const actionRows=document.querySelectorAll('#actionBody tr');
+  actionRows.forEach((row,ri)=>{
+    const cells=row.querySelectorAll('td');
+    if(cells.length<6)return;
+    const h=12,startY=y;
+    doc.setFillColor(ri%2===0?8:12,ri%2===0?18:22,ri%2===0?35:40);
+    doc.rect(10,y,pw-20,h,'F');
+    const priText=cells[4].textContent.replace(/[🔴🟡🟢]/g,'').trim();
+    const priColor={SEGERA:[180,20,40],PENTING:[180,120,0],RUTIN:[0,130,60]}[priText]||[100,150,200];
+    doc.setTextColor(200,220,240);doc.setFontSize(6.5);doc.setFont('helvetica','normal');
+    doc.text(cells[0].textContent,12,y+4.5);
+    doc.setFont('helvetica','bold');doc.text(cells[1].textContent.slice(0,18),20,y+4.5);
+    doc.setFont('helvetica','normal');doc.setFontSize(6);
+    const temuan=doc.splitTextToSize(cells[2].textContent,38);
+    const tindakan=doc.splitTextToSize(cells[3].textContent,62);
+    doc.text(temuan,52,y+3.5);doc.text(tindakan,92,y+3.5);
+    doc.setFillColor(...priColor);doc.roundedRect(155,y+2,18,5,1,1,'F');
+    doc.setTextColor(255,255,255);doc.setFontSize(5.5);doc.setFont('helvetica','bold');doc.text(priText,164,y+5.5,{align:'center'});
+    doc.setTextColor(150,190,230);doc.setFontSize(6);doc.setFont('helvetica','normal');doc.text(cells[5].textContent,177,y+4.5);
+    y+=h;if(y>ph-20){doc.addPage();addHeader('REKOMENDASI TINDAKAN (LANJUTAN)',5);y=22;}
+  });
+
+  // Summary footer
+  y+=5;
+  const summaryItems=[
+    ['Chiller Health Score',R.chillerScore+'%',R.chStatus],
+    ['CT Health Score',R.ctScore+'%',R.ctStatus],
+    ['Total Rekomendasi',actionRows.length+' item','info'],
+    ['Running Hours',R.runHours.toLocaleString()+' jam','info'],
+  ];
+  summaryItems.forEach(([l,v,st],i)=>{
+    const c=statusColor[st]||[0,100,180];const bx=10+i*(pw/4-3);
+    doc.setFillColor(0,20,45);doc.roundedRect(bx,y,pw/4-8,20,2,2,'F');
+    doc.setFillColor(...c);doc.rect(bx,y,bx+pw/4-8,3,'F');doc.rect(bx,y,pw/4-8,3,'F');
+    doc.setTextColor(...c);doc.setFontSize(6);doc.setFont('helvetica','bold');doc.text(l,bx+(pw/4-8)/2,y+8,{align:'center'});
+    doc.setFontSize(11);doc.text(v,bx+(pw/4-8)/2,y+17,{align:'center'});
+  });
+
+  doc.save(`Laporan-Chiller-CT-${(R.gedung||'Report').replace(/\s+/g,'-')}-${new Date().toISOString().slice(0,10)}.pdf`);
+  showToast('📄 PDF berhasil diekspor!');
+}
+
+// Shortcut helper used in getStatus (for 4-param and extra params)
+function getStatus(val,ok_lo,ok_hi,warn_lo,warn_hi){
+  if(val===0||isNaN(val)||val===undefined)return'info';
+  if(val>=ok_lo&&val<=ok_hi)return'ok';
+  if(warn_lo!==undefined&&warn_hi!==undefined&&val>=warn_lo&&val<=warn_hi)return'warn';
+  if(warn_lo!==undefined&&val>=warn_lo)return'warn';
+  return'danger';
+}
+
+function resetForm(){
+  document.querySelectorAll('input[type="number"],input[type="text"]').forEach(el=>{if(el.id!=='noLaporan')el.value='';});
+  document.getElementById('noLaporan').value='RPT-001';
+  document.getElementById('tglPemeriksaan').value=new Date().toISOString().slice(0,16);
+  showToast('🔄 Form direset');
+}
+</script>
+</body>
+</html>
